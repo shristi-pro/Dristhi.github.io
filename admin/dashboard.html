@@ -26,6 +26,19 @@
       color: var(--dark-text);
     }
 
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--off-white);
+      color: var(--navy);
+      font-weight: 600;
+      text-align: center;
+    }
+
     /* TOP BAR */
     .topbar {
       background: linear-gradient(135deg, var(--navy-dark), var(--navy));
@@ -191,6 +204,62 @@
 
     .form-group textarea { resize: vertical; min-height: 100px; }
 
+    .content-help {
+      color: var(--grey);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: -4px 0 10px;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid #e0e4f0;
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      background: #f6f7fb;
+    }
+
+    .editor-toolbar button,
+    .editor-toolbar select,
+    .editor-toolbar input[type="color"] {
+      min-height: 34px;
+      border: 1px solid #dfe3ed;
+      border-radius: 6px;
+      background: var(--white);
+      color: var(--navy);
+      padding: 5px 9px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .editor-toolbar button:hover { background: #eef1fa; }
+    .editor-toolbar button:focus-visible,
+    .editor-toolbar select:focus-visible,
+    .editor-toolbar input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .editor-toolbar input[type="color"] { width: 42px; padding: 3px; }
+
+    .rich-editor {
+      min-height: 230px;
+      padding: 16px;
+      border: 1px solid #e0e4f0;
+      border-radius: 0 0 8px 8px;
+      background: var(--white);
+      color: var(--dark-text);
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .rich-editor:focus { outline: 2px solid rgba(27,42,107,.18); border-color: var(--navy); }
+    .rich-editor:empty::before { content: attr(data-placeholder); color: #9298a5; }
+    .rich-editor img { max-width: 100%; height: auto; border-radius: 8px; }
+    .rich-editor p { margin: 0 0 12px; }
+    .rich-editor table { max-width: 100%; border-collapse: collapse; }
+    .rich-editor th, .rich-editor td { border: 1px solid #dfe3ed; padding: 8px; }
+
     .image-preview {
       margin-top: 10px;
       border-radius: 8px;
@@ -218,6 +287,7 @@
     }
 
     .btn-submit:hover { opacity: 0.9; }
+    .btn-submit:disabled { cursor: wait; opacity: 0.65; }
 
     .success-msg {
       background: #f0fff4;
@@ -228,6 +298,17 @@
       font-size: 0.88rem;
       margin-top: 12px;
       display: none;
+    }
+
+    .form-error {
+      display: none;
+      margin-top: 12px;
+      color: #9b2c2c;
+      background: #fff0f0;
+      border: 1px solid #f5c6cb;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
     }
 
     /* ITEMS LIST */
@@ -309,10 +390,15 @@
       .topbar { flex-direction: column; gap: 12px; text-align: center; }
       .tabs { padding: 0 12px; }
       .tab-btn { padding: 14px 16px; font-size: 0.85rem; }
+      .form-card, .items-card { padding: 22px 18px; }
+      .editor-toolbar { gap: 4px; }
+      .editor-toolbar button { padding: 5px 7px; }
     }
   </style>
 </head>
 <body>
+
+  <div class="auth-gate" id="authGate" role="status">Verifying admin access…</div>
 
   <!-- TOP BAR -->
   <div class="topbar">
@@ -328,7 +414,7 @@
       </div>
     </div>
     <div class="topbar-right">
-      <a href="../index.html" class="btn-view-site" target="_blank">View Site</a>
+      <a href="/" class="btn-view-site" target="_blank">View Site</a>
       <button class="btn-logout" onclick="logout()">Logout</button>
     </div>
   </div>
@@ -350,7 +436,7 @@
         <div class="form-row">
           <div class="form-group">
             <label>Project Title *</label>
-            <input type="text" id="p-title" placeholder="e.g. Residential Building, Dhanusha" />
+            <input type="text" id="p-title" maxlength="200" placeholder="e.g. Residential Building, Dhanusha" />
           </div>
           <div class="form-group">
             <label>Category</label>
@@ -364,8 +450,22 @@
             </select>
           </div>
           <div class="form-group full">
-            <label>Description *</label>
-            <textarea id="p-desc" placeholder="Brief description of the project..."></textarea>
+            <label for="p-content">Project story *</label>
+            <p class="content-help">Paste formatted text and images here, or use the toolbar. Images copied with the text stay inside the project.</p>
+            <div class="editor-toolbar" data-editor="p-content" role="toolbar" aria-label="Project content formatting">
+              <button type="button" data-command="bold" aria-label="Bold"><strong>B</strong></button>
+              <button type="button" data-command="italic" aria-label="Italic"><em>I</em></button>
+              <button type="button" data-command="underline" aria-label="Underline"><u>U</u></button>
+              <select data-block aria-label="Text style">
+                <option value="P">Paragraph</option><option value="H2">Heading</option><option value="H3">Small heading</option>
+              </select>
+              <button type="button" data-command="insertUnorderedList">• List</button>
+              <button type="button" data-command="insertOrderedList">1. List</button>
+              <label aria-label="Text color">Color <input type="color" data-color value="#1a1a2e"></label>
+              <button type="button" data-image>Insert image</button>
+            </div>
+            <div class="rich-editor" id="p-content" contenteditable="true" role="textbox" aria-label="Project story content" aria-multiline="true" data-placeholder="Paste or write your project story here..."></div>
+            <input type="file" id="p-content-insert" accept="image/*" hidden>
           </div>
           <div class="form-group">
             <label>Location</label>
@@ -375,14 +475,10 @@
             <label>Year Completed</label>
             <input type="text" id="p-year" placeholder="e.g. 2024" />
           </div>
-          <div class="form-group full">
-            <label>Project Image</label>
-            <input type="file" id="p-image" accept="image/*" onchange="previewImage('p-image','p-preview')" />
-            <div class="image-preview" id="p-preview"></div>
-          </div>
         </div>
         <button class="btn-submit" onclick="addProject()">Add Project</button>
         <div class="success-msg" id="p-success">✅ Project added successfully!</div>
+        <div class="form-error" id="p-error" role="alert"></div>
       </div>
 
       <div class="items-card">
@@ -400,11 +496,25 @@
         <div class="form-row">
           <div class="form-group full">
             <label>Blog Title *</label>
-            <input type="text" id="b-title" placeholder="e.g. Top Construction Trends in Nepal 2025" />
+            <input type="text" id="b-title" maxlength="200" placeholder="e.g. Top Construction Trends in Nepal 2025" />
           </div>
           <div class="form-group full">
-            <label>Short Description *</label>
-            <textarea id="b-desc" placeholder="Brief summary of the blog post..."></textarea>
+            <label for="b-content">Blog content *</label>
+            <p class="content-help">Paste the complete formatted article, including images, in this editor. Formatting and safe text colors are preserved.</p>
+            <div class="editor-toolbar" data-editor="b-content" role="toolbar" aria-label="Blog content formatting">
+              <button type="button" data-command="bold" aria-label="Bold"><strong>B</strong></button>
+              <button type="button" data-command="italic" aria-label="Italic"><em>I</em></button>
+              <button type="button" data-command="underline" aria-label="Underline"><u>U</u></button>
+              <select data-block aria-label="Text style">
+                <option value="P">Paragraph</option><option value="H2">Heading</option><option value="H3">Small heading</option>
+              </select>
+              <button type="button" data-command="insertUnorderedList">• List</button>
+              <button type="button" data-command="insertOrderedList">1. List</button>
+              <label aria-label="Text color">Color <input type="color" data-color value="#1a1a2e"></label>
+              <button type="button" data-image>Insert image</button>
+            </div>
+            <div class="rich-editor" id="b-content" contenteditable="true" role="textbox" aria-label="Blog article content" aria-multiline="true" data-placeholder="Paste or write your complete blog article here..."></div>
+            <input type="file" id="b-content-insert" accept="image/*" hidden>
           </div>
           <div class="form-group">
             <label>Author</label>
@@ -414,14 +524,10 @@
             <label>Date</label>
             <input type="date" id="b-date" />
           </div>
-          <div class="form-group full">
-            <label>Blog Cover Image</label>
-            <input type="file" id="b-image" accept="image/*" onchange="previewImage('b-image','b-preview')" />
-            <div class="image-preview" id="b-preview"></div>
-          </div>
         </div>
         <button class="btn-submit" onclick="addBlog()">Add Blog</button>
         <div class="success-msg" id="b-success">✅ Blog added successfully!</div>
+        <div class="form-error" id="b-error" role="alert"></div>
       </div>
 
       <div class="items-card">
@@ -433,10 +539,35 @@
 
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../supabase-client.js"></script>
+  <script src="../content.js"></script>
   <script>
-    // Auth check
-    if (sessionStorage.getItem('drishti_admin') !== 'true') {
-      window.location.href = 'login.html';
+    const client = window.drishtiSupabase;
+
+    async function authorizeDashboard() {
+      try {
+        const { data, error } = await client.auth.getUser();
+        if (error || !data || !data.user) {
+          window.location.replace('login.html');
+          return false;
+        }
+        const { data: isAdmin, error: adminError } = await client.rpc('is_site_admin');
+        if (adminError || isAdmin !== true) {
+          if (adminError) console.error('Admin authorization check failed:', adminError);
+          const { error: signOutError } = await client.auth.signOut();
+          if (signOutError) console.error('Could not clear unauthorized session:', signOutError);
+          window.location.replace('login.html');
+          return false;
+        }
+        document.getElementById('authGate').remove();
+        return true;
+      } catch (error) {
+        console.error('Could not verify admin access:', error);
+        document.getElementById('authGate').textContent = 'Could not verify admin access. Check the Supabase setup, then reload.';
+        return false;
+      }
     }
 
     // Tab switching
@@ -448,21 +579,15 @@
     }
 
     // Logout
-    function logout() {
-      sessionStorage.removeItem('drishti_admin');
-      window.location.href = 'login.html';
-    }
-
-    // Image preview
-    function previewImage(inputId, previewId) {
-      const file = document.getElementById(inputId).files[0];
-      const preview = document.getElementById(previewId);
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
-      };
-      reader.readAsDataURL(file);
+    async function logout() {
+      try {
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        window.location.replace('login.html');
+      } catch (error) {
+        console.error('Sign-out failed:', error);
+        alert('Could not sign out. Please close this browser tab.');
+      }
     }
 
     // Format date
@@ -473,157 +598,354 @@
     }
 
     // ---- PROJECTS ----
-    function getProjects() {
-      return JSON.parse(localStorage.getItem('drishti_projects') || '[]');
+    function editorContent(id) {
+      return window.DrishtiContent.sanitizeRichContent(document.getElementById(id).innerHTML);
     }
 
-    function saveProjects(projects) {
-      localStorage.setItem('drishti_projects', JSON.stringify(projects));
+    function readEditorText(html) {
+      return window.DrishtiContent.textFromRichContent(html);
     }
 
-    function addProject() {
-      const title = document.getElementById('p-title').value.trim();
-      const desc = document.getElementById('p-desc').value.trim();
-      if (!title || !desc) { alert('Please fill in Title and Description.'); return; }
+    function editorHasImage(html) {
+      return /<img\b/i.test(html);
+    }
 
-      const imageFile = document.getElementById('p-image').files[0];
-      const save = (imageData) => {
-        const project = {
-          id: Date.now(),
-          title,
-          description: desc,
-          category: document.getElementById('p-category').value,
-          location: document.getElementById('p-location').value.trim(),
-          year: document.getElementById('p-year').value.trim(),
-          image: imageData || ''
-        };
-        const projects = getProjects();
-        projects.unshift(project);
-        saveProjects(projects);
-        renderProjects();
-        document.getElementById('p-title').value = '';
-        document.getElementById('p-desc').value = '';
-        document.getElementById('p-location').value = '';
-        document.getElementById('p-year').value = '';
-        document.getElementById('p-image').value = '';
-        document.getElementById('p-preview').innerHTML = '';
-        const msg = document.getElementById('p-success');
-        msg.style.display = 'block';
-        setTimeout(() => msg.style.display = 'none', 3000);
+    function insertImageFile(file, editor) {
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) {
+        alert('Choose a JPEG, PNG, GIF, or WebP image.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Each image must be 5 MB or smaller.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        editor.focus();
+        document.execCommand('insertHTML', false, `<img src="${reader.result}" alt="${file.name.replace(/[&<>"']/g, '')}">`);
       };
+      reader.onerror = () => alert('Could not read that image. Please try another file.');
+      reader.readAsDataURL(file);
+    }
 
-      if (imageFile) {
-        const reader = new FileReader();
-        reader.onload = (e) => save(e.target.result);
-        reader.readAsDataURL(imageFile);
-      } else {
-        save('');
+    function showSaveError(id, message) {
+      const error = document.getElementById(id);
+      error.textContent = message;
+      error.style.display = 'block';
+    }
+
+    function clearEditor(id) {
+      document.getElementById(id).innerHTML = '';
+    }
+
+    function safeImageSource(source) {
+      const image = document.createElement('img');
+      image.setAttribute('src', source || '');
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = window.DrishtiContent.sanitizeRichContent(image.outerHTML);
+      const safeImage = wrapper.querySelector('img');
+      return safeImage ? safeImage.getAttribute('src') : '';
+    }
+
+    function firstImageSource(content) {
+      const parsed = new DOMParser().parseFromString(content || '', 'text/html');
+      const firstImage = parsed.querySelector('img');
+      return firstImage ? safeImageSource(firstImage.getAttribute('src')) : '';
+    }
+
+    async function getPosts(type) {
+      const { data, error } = await client
+        .from('posts')
+        .select('*')
+        .eq('content_type', type)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    }
+
+    async function uploadEmbeddedImages(html) {
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const uploadedPaths = [];
+      try {
+        for (const image of parsed.querySelectorAll('img')) {
+          const source = image.getAttribute('src') || '';
+          if (!source.startsWith('data:image/')) continue;
+          const match = source.match(/^data:(image\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/=]+)$/i);
+          if (!match) throw new Error('Unsupported embedded image format.');
+          const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' }[match[1].toLowerCase()];
+          const bytes = Uint8Array.from(atob(match[2]), character => character.charCodeAt(0));
+          const path = `${crypto.randomUUID()}.${extension}`;
+          const { error } = await client.storage.from('content-images').upload(
+            path,
+            new Blob([bytes], { type: match[1].toLowerCase() }),
+            { contentType: match[1].toLowerCase(), upsert: false }
+          );
+          if (error) throw error;
+          uploadedPaths.push(path);
+          image.src = client.storage.from('content-images').getPublicUrl(path).data.publicUrl;
+        }
+        return { content: window.DrishtiContent.sanitizeRichContent(parsed.body.innerHTML), uploadedPaths };
+      } catch (error) {
+        if (uploadedPaths.length) {
+          const { error: cleanupError } = await client.storage.from('content-images').remove(uploadedPaths);
+          if (cleanupError) console.error('Could not remove images after a failed upload:', cleanupError);
+        }
+        throw error;
       }
     }
 
-    function deleteProject(id) {
-      if (!confirm('Delete this project?')) return;
-      const projects = getProjects().filter(p => p.id !== id);
-      saveProjects(projects);
-      renderProjects();
+    async function createPost(type, fields, html) {
+      const { content, uploadedPaths } = await uploadEmbeddedImages(html);
+      if (content.length > 262144) {
+        if (uploadedPaths.length) {
+          const { error } = await client.storage.from('content-images').remove(uploadedPaths);
+          if (error) console.error('Could not remove images after content exceeded the limit:', error);
+        }
+        throw new Error('Post content is larger than the allowed limit.');
+      }
+      const firstImage = firstImageSource(content);
+      const { data, error } = await client.from('posts').insert({
+        content_type: type,
+        title: fields.title,
+        excerpt: fields.description.slice(0, 320),
+        content_html: content,
+        category: fields.category || '',
+        location: fields.location || '',
+        year: fields.year || '',
+        author: fields.author || '',
+        published_on: fields.publishedOn || null,
+        cover_image_url: firstImage,
+        published: true
+      }).select('id').single();
+      if (error) {
+        if (uploadedPaths.length) {
+          const { error: cleanupError } = await client.storage.from('content-images').remove(uploadedPaths);
+          if (cleanupError) console.error('Could not remove images after a failed post save:', cleanupError);
+        }
+        throw error;
+      }
+      return data;
     }
 
-    function renderProjects() {
+    function showListError(list, message, error) {
+      console.error(message, error);
+      list.textContent = '';
+      const notice = document.createElement('p');
+      notice.className = 'empty-list';
+      notice.setAttribute('role', 'alert');
+      notice.textContent = message;
+      list.appendChild(notice);
+    }
+
+    document.querySelectorAll('.editor-toolbar').forEach(toolbar => {
+      const editor = document.getElementById(toolbar.dataset.editor);
+      toolbar.querySelectorAll('[data-command]').forEach(button => {
+        button.addEventListener('click', () => {
+          editor.focus();
+          document.execCommand(button.dataset.command, false, null);
+        });
+      });
+      toolbar.querySelector('[data-block]').addEventListener('change', event => {
+        editor.focus();
+        document.execCommand('formatBlock', false, `<${event.target.value}>`);
+        event.target.value = 'P';
+      });
+      toolbar.querySelector('[data-color]').addEventListener('input', event => {
+        editor.focus();
+        document.execCommand('foreColor', false, event.target.value);
+      });
+      toolbar.querySelector('[data-image]').addEventListener('click', () => {
+        document.getElementById(toolbar.dataset.editor + '-insert').click();
+      });
+      document.getElementById(toolbar.dataset.editor + '-insert').addEventListener('change', event => {
+        insertImageFile(event.target.files[0], editor);
+        event.target.value = '';
+      });
+      editor.addEventListener('paste', event => {
+        const html = event.clipboardData && event.clipboardData.getData('text/html');
+        const imageFile = event.clipboardData && Array.from(event.clipboardData.items)
+          .map(item => item.kind === 'file' ? item.getAsFile() : null)
+          .find(file => file && file.type.startsWith('image/'));
+        if (html) {
+          event.preventDefault();
+          const safeHtml = window.DrishtiContent.sanitizeRichContent(html);
+          editor.focus();
+          document.execCommand('insertHTML', false, safeHtml);
+          if (imageFile && !/<img\b/i.test(safeHtml)) insertImageFile(imageFile, editor);
+        } else if (imageFile) {
+          event.preventDefault();
+          insertImageFile(imageFile, editor);
+        }
+      });
+    });
+
+    async function addProject() {
+      const title = document.getElementById('p-title').value.trim();
+      const content = editorContent('p-content');
+      const description = readEditorText(content);
+      const error = document.getElementById('p-error');
+      error.style.display = 'none';
+      if (!title || (!description && !editorHasImage(content))) {
+        showSaveError('p-error', 'Please add a title and some project content (text or an image).');
+        return;
+      }
+
+      const button = document.querySelector('#panel-projects .btn-submit');
+      button.disabled = true;
+      try {
+        await createPost('project', {
+          title,
+          description,
+          category: document.getElementById('p-category').value,
+          location: document.getElementById('p-location').value.trim(),
+          year: document.getElementById('p-year').value.trim()
+        }, content);
+        await renderProjects();
+        document.getElementById('p-title').value = '';
+        document.getElementById('p-location').value = '';
+        document.getElementById('p-year').value = '';
+        clearEditor('p-content');
+        const msg = document.getElementById('p-success');
+        msg.style.display = 'block';
+        setTimeout(() => msg.style.display = 'none', 3000);
+      } catch (saveError) {
+        showSaveError('p-error', 'Could not save this project. Check the Supabase setup and admin access; images must be 5 MB or less and content must fit the size limit.');
+        console.error('Project save failed:', saveError);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function deletePost(id, type) {
+      if (!confirm(`Delete this ${type}?`)) return;
+      try {
+        const { error } = await client.from('posts').delete().eq('id', id).eq('content_type', type);
+        if (error) throw error;
+      } catch (error) {
+        console.error('Post deletion failed:', error);
+        alert('Could not delete the post. Check your admin access and try again.');
+        return;
+      }
+      if (type === 'project') await renderProjects();
+      else await renderBlogs();
+    }
+
+    function deleteProject(id) {
+      return deletePost(id, 'project');
+    }
+
+    async function renderProjects() {
       const list = document.getElementById('projects-list');
-      const projects = getProjects();
+      list.textContent = 'Loading projects…';
+      let projects;
+      try {
+        projects = await getPosts('project');
+      } catch (error) {
+        showListError(list, 'Could not load projects. Check the Supabase setup and admin access.', error);
+        return;
+      }
       if (projects.length === 0) {
         list.innerHTML = '<div class="empty-list">No projects added yet.</div>';
         return;
       }
       list.innerHTML = projects.map(p => `
         <div class="item-row">
-          ${p.image ? `<img class="item-thumb" src="${p.image}" alt="${p.title}">` : '<div class="item-thumb"></div>'}
+          ${(p.cover_image_url || firstImageSource(p.content_html)) ? `<img class="item-thumb" src="${escapeHtml(safeImageSource(p.cover_image_url || firstImageSource(p.content_html)))}" alt="">` : '<div class="item-thumb"></div>'}
           <div class="item-info">
-            <h4>${p.title} <span style="color:var(--gold);font-size:0.8rem;">[${p.category}]</span></h4>
-            <p>${p.description}</p>
+            <h4>${escapeHtml(p.title)} <span style="color:var(--gold);font-size:0.8rem;">[${escapeHtml(p.category || '')}]</span></h4>
+            <p>${escapeHtml(p.excerpt || '')}</p>
           </div>
-          <button class="btn-delete" onclick="deleteProject(${p.id})">Delete</button>
+          <button class="btn-delete" data-delete-project="${escapeHtml(p.id)}">Delete</button>
         </div>
       `).join('');
+      list.querySelectorAll('[data-delete-project]').forEach(button => {
+        button.addEventListener('click', () => deleteProject(button.dataset.deleteProject));
+      });
     }
 
     // ---- BLOGS ----
-    function getBlogs() {
-      return JSON.parse(localStorage.getItem('drishti_blogs') || '[]');
-    }
-
-    function saveBlogs(blogs) {
-      localStorage.setItem('drishti_blogs', JSON.stringify(blogs));
-    }
-
-    function addBlog() {
+    async function addBlog() {
       const title = document.getElementById('b-title').value.trim();
-      const desc = document.getElementById('b-desc').value.trim();
-      if (!title || !desc) { alert('Please fill in Title and Description.'); return; }
+      const content = editorContent('b-content');
+      const description = readEditorText(content);
+      const error = document.getElementById('b-error');
+      error.style.display = 'none';
+      if (!title || (!description && !editorHasImage(content))) {
+        showSaveError('b-error', 'Please add a title and some blog content (text or an image).');
+        return;
+      }
 
-      const imageFile = document.getElementById('b-image').files[0];
-      const save = (imageData) => {
-        const blog = {
-          id: Date.now(),
+      const button = document.querySelector('#panel-blogs .btn-submit');
+      button.disabled = true;
+      try {
+        await createPost('blog', {
           title,
-          description: desc,
+          description,
           author: document.getElementById('b-author').value.trim(),
-          date: formatDate(document.getElementById('b-date').value),
-          image: imageData || ''
-        };
-        const blogs = getBlogs();
-        blogs.unshift(blog);
-        saveBlogs(blogs);
-        renderBlogs();
+          publishedOn: document.getElementById('b-date').value
+        }, content);
+        await renderBlogs();
         document.getElementById('b-title').value = '';
-        document.getElementById('b-desc').value = '';
         document.getElementById('b-author').value = '';
         document.getElementById('b-date').value = '';
-        document.getElementById('b-image').value = '';
-        document.getElementById('b-preview').innerHTML = '';
+        clearEditor('b-content');
         const msg = document.getElementById('b-success');
         msg.style.display = 'block';
         setTimeout(() => msg.style.display = 'none', 3000);
-      };
-
-      if (imageFile) {
-        const reader = new FileReader();
-        reader.onload = (e) => save(e.target.result);
-        reader.readAsDataURL(imageFile);
-      } else {
-        save('');
+      } catch (saveError) {
+        showSaveError('b-error', 'Could not save this blog. Check the Supabase setup and admin access; images must be 5 MB or less and content must fit the size limit.');
+        console.error('Blog save failed:', saveError);
+      } finally {
+        button.disabled = false;
       }
     }
 
     function deleteBlog(id) {
-      if (!confirm('Delete this blog?')) return;
-      const blogs = getBlogs().filter(b => b.id !== id);
-      saveBlogs(blogs);
-      renderBlogs();
+      return deletePost(id, 'blog');
     }
 
-    function renderBlogs() {
+    async function renderBlogs() {
       const list = document.getElementById('blogs-list');
-      const blogs = getBlogs();
+      list.textContent = 'Loading blogs…';
+      let blogs;
+      try {
+        blogs = await getPosts('blog');
+      } catch (error) {
+        showListError(list, 'Could not load blogs. Check the Supabase setup and admin access.', error);
+        return;
+      }
       if (blogs.length === 0) {
         list.innerHTML = '<div class="empty-list">No blogs added yet.</div>';
         return;
       }
       list.innerHTML = blogs.map(b => `
         <div class="item-row">
-          ${b.image ? `<img class="item-thumb" src="${b.image}" alt="${b.title}">` : '<div class="item-thumb"></div>'}
+          ${(b.cover_image_url || firstImageSource(b.content_html)) ? `<img class="item-thumb" src="${escapeHtml(safeImageSource(b.cover_image_url || firstImageSource(b.content_html)))}" alt="">` : '<div class="item-thumb"></div>'}
           <div class="item-info">
-            <h4>${b.title}</h4>
-            <p>${b.date ? b.date + ' — ' : ''}${b.description}</p>
+            <h4>${escapeHtml(b.title)}</h4>
+            <p>${escapeHtml(b.published_on ? formatDate(b.published_on) + ' — ' : '')}${escapeHtml(b.excerpt || '')}</p>
           </div>
-          <button class="btn-delete" onclick="deleteBlog(${b.id})">Delete</button>
+          <button class="btn-delete" data-delete-blog="${escapeHtml(b.id)}">Delete</button>
         </div>
       `).join('');
+      list.querySelectorAll('[data-delete-blog]').forEach(button => {
+        button.addEventListener('click', () => deleteBlog(button.dataset.deleteBlog));
+      });
     }
 
-    // Init
-    renderProjects();
-    renderBlogs();
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    authorizeDashboard().then(authorized => {
+      if (authorized) {
+        renderProjects();
+        renderBlogs();
+      }
+    });
   </script>
 
 </body>

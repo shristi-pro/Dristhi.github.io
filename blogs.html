@@ -42,6 +42,8 @@
       margin-top: 20px;
     }
     .blog-card {
+      display: flex;
+      flex-direction: column;
       background: var(--white);
       border-radius: 12px;
       overflow: hidden;
@@ -58,6 +60,9 @@
       object-fit: cover;
     }
     .blog-card-body {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
       padding: 20px;
     }
     .blog-date {
@@ -76,7 +81,77 @@
       color: var(--grey);
       font-size: 0.93rem;
       line-height: 1.6;
+      overflow-wrap: anywhere;
     }
+    .blog-card-body > p:not(.blog-byline) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      overflow: hidden;
+    }
+    .blog-byline { margin: -2px 0 10px; color: var(--grey); font-size: .84rem; }
+    .content-open {
+      margin-top: auto;
+      align-self: flex-start;
+      padding: 9px 15px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--navy);
+      color: var(--white);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .content-open:hover { background: var(--navy-light); }
+    .content-dialog {
+      width: min(860px, calc(100% - 32px));
+      max-height: 88vh;
+      padding: 0;
+      border: 0;
+      border-radius: 16px;
+      color: var(--dark-text);
+      box-shadow: 0 24px 80px rgba(0,0,0,.28);
+    }
+    .content-dialog::backdrop { background: rgba(10,18,45,.68); backdrop-filter: blur(3px); }
+    .dialog-header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 22px 26px;
+      background: var(--white);
+      border-bottom: 1px solid #e8ebf2;
+    }
+    .dialog-header h2 { color: var(--navy); font-size: 1.4rem; line-height: 1.35; }
+    .dialog-meta { margin-top: 6px; color: var(--grey); font-size: .9rem; }
+    .dialog-close {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 50%;
+      background: #f0f2f7;
+      color: var(--navy);
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+    .rich-content {
+      padding: 26px;
+      font-size: 1rem;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+    .rich-content > :first-child { margin-top: 0; }
+    .rich-content img { display: block; max-width: 100%; height: auto; margin: 18px auto; border-radius: 10px; }
+    .rich-content p { margin: 0 0 1em; }
+    .rich-content h2, .rich-content h3, .rich-content h4 { color: var(--navy); line-height: 1.35; margin: 1.3em 0 .6em; }
+    .rich-content a { color: var(--navy-light); }
+    .rich-content blockquote { margin: 1em 0; padding: 12px 18px; border-left: 4px solid var(--gold); background: #f8f9fc; }
+    .rich-content table { display: block; max-width: 100%; border-collapse: collapse; overflow-x: auto; }
+    .rich-content th, .rich-content td { border: 1px solid #dfe3ed; padding: 8px 10px; }
     .no-content {
       text-align: center;
       padding: 80px 20px;
@@ -87,6 +162,11 @@
       margin-bottom: 10px;
       color: var(--navy);
     }
+    @media (max-width: 600px) {
+      .blogs-grid { grid-template-columns: 1fr; gap: 18px; }
+      .content-dialog { width: calc(100% - 20px); }
+      .dialog-header, .rich-content { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -94,7 +174,7 @@
 <!-- NAV -->
 <nav class="navbar">
   <div class="nav-container">
-    <a href="index.html" class="nav-logo">
+    <a href="/" class="nav-logo">
       <img src="Images/logo.png" 
            alt="Dristhi Engineering Logo" 
            style="height: 80px; width: auto; max-width: 240px; object-fit: contain; 
@@ -111,14 +191,14 @@
     </button>
 
     <ul class="nav-links">
-      <li><a href="index.html#home" class="nav-item">Home</a></li>
-      <li><a href="index.html#about" class="nav-item">About</a></li>
-      <li><a href="index.html#services" class="nav-item">Services</a></li>
+      <li><a href="/#home" class="nav-item">Home</a></li>
+      <li><a href="/#about" class="nav-item">About</a></li>
+      <li><a href="/#services" class="nav-item">Services</a></li>
       <li><a href="projects.html" class="nav-item">Projects</a></li>
       <li><a href="blogs.html" class="nav-item">Blogs</a></li>
-      <li><a href="index.html#why" class="nav-item">Why Us</a></li>
-      <li><a href="index.html#team" class="nav-item">Team</a></li>
-      <li><a href="index.html#contact" class="nav-cta">Contact Us</a></li>
+      <li><a href="/#why" class="nav-item">Why Us</a></li>
+      <li><a href="/#team" class="nav-item">Team</a></li>
+      <li><a href="/#contact" class="nav-cta">Contact Us</a></li>
     </ul>
   </div>
 </nav>
@@ -129,6 +209,14 @@
     <h1>Our <span>Blogs</span></h1>
     <p>Insights, updates and stories from Dristhi Engineering</p>
   </section>
+
+  <dialog class="content-dialog" id="blogDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-header">
+      <div><h2 id="dialogTitle"></h2><p class="dialog-meta" id="dialogMeta"></p></div>
+      <button class="dialog-close" type="button" aria-label="Close blog article">&times;</button>
+    </div>
+    <div class="rich-content" id="dialogContent"></div>
+  </dialog>
 
   <!-- BLOGS -->
   <section class="blogs-section">
@@ -152,21 +240,21 @@
       <div class="footer-col">
         <h5>Quick Links</h5>
         <ul>
-          <li><a href="index.html#home">Home</a></li>
-          <li><a href="index.html#about">About Us</a></li>
-          <li><a href="index.html#services">Services</a></li>
-          <li><a href="index.html#team">Our Team</a></li>
-          <li><a href="index.html#contact">Contact</a></li>
+          <li><a href="/#home">Home</a></li>
+          <li><a href="/#about">About Us</a></li>
+          <li><a href="/#services">Services</a></li>
+          <li><a href="/#team">Our Team</a></li>
+          <li><a href="/#contact">Contact</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h5>Services</h5>
         <ul>
-          <li><a href="index.html#services">Structural Engineering</a></li>
-          <li><a href="index.html#services">Architectural Design</a></li>
-          <li><a href="index.html#services">Construction Management</a></li>
-          <li><a href="index.html#services">Site Engineering</a></li>
-          <li><a href="index.html#services">Cost Estimation</a></li>
+          <li><a href="/#services">Structural Engineering</a></li>
+          <li><a href="/#services">Architectural Design</a></li>
+          <li><a href="/#services">Construction Management</a></li>
+          <li><a href="/#services">Site Engineering</a></li>
+          <li><a href="/#services">Cost Estimation</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -193,28 +281,101 @@
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+  <script src="content.js"></script>
   <script>
     const grid = document.getElementById('blogsGrid');
     const noBlogs = document.getElementById('noBlogs');
-    const blogs = JSON.parse(localStorage.getItem('drishti_blogs') || '[]');
+    const dialog = document.getElementById('blogDialog');
 
-    if (blogs.length === 0) {
+    function showBlogError(error) {
+      console.error('Could not load blogs:', error);
+      noBlogs.querySelector('h3').textContent = 'Blogs Temporarily Unavailable';
+      noBlogs.querySelector('p').textContent = 'Please try again later.';
       noBlogs.style.display = 'block';
-    } else {
+    }
+
+    function formatPublishedDate(value) {
+      if (!value) return '';
+      return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      });
+    }
+
+    async function loadBlogs() {
+      const { data: blogs, error } = await window.drishtiSupabase
+        .from('posts')
+        .select('*')
+        .eq('content_type', 'blog')
+        .eq('published', true)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+
+      if (!blogs || blogs.length === 0) {
+        noBlogs.style.display = 'block';
+        return;
+      }
       blogs.forEach(b => {
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'blog-card';
-        card.innerHTML = `
-          ${b.image ? `<img src="${b.image}" alt="${b.title}">` : ''}
-          <div class="blog-card-body">
-            <div class="blog-date">${b.date || ''}</div>
-            <h3>${b.title}</h3>
-            <p>${b.description}</p>
-          </div>
-        `;
+        const content = window.DrishtiContent.sanitizeRichContent(b.content_html || '');
+        const parsedContent = new DOMParser().parseFromString(content, 'text/html');
+        const imageSource = window.DrishtiContent.sanitizeImageUrl(b.cover_image_url) ||
+          window.DrishtiContent.sanitizeImageUrl(parsedContent.querySelector('img')?.getAttribute('src'));
+        if (imageSource) {
+          const image = document.createElement('img');
+          image.src = imageSource;
+          image.alt = b.title || 'Blog cover';
+          image.loading = 'lazy';
+          card.appendChild(image);
+        }
+        const body = document.createElement('div');
+        body.className = 'blog-card-body';
+        const date = document.createElement('div');
+        date.className = 'blog-date';
+        date.textContent = formatPublishedDate(b.published_on);
+        body.appendChild(date);
+        const title = document.createElement('h3');
+        title.textContent = b.title || 'Untitled article';
+        body.appendChild(title);
+        if (b.author) {
+          const author = document.createElement('p');
+          author.className = 'blog-byline';
+          author.textContent = `By ${b.author}`;
+          body.appendChild(author);
+        }
+        const excerpt = document.createElement('p');
+        excerpt.textContent = b.excerpt || window.DrishtiContent.textFromRichContent(content);
+        body.appendChild(excerpt);
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'content-open';
+        open.textContent = 'Read article';
+        open.addEventListener('click', () => {
+          document.getElementById('dialogTitle').textContent = b.title || 'Blog article';
+          document.getElementById('dialogMeta').textContent = [b.author ? `By ${b.author}` : '', formatPublishedDate(b.published_on)].filter(Boolean).join(' · ');
+          document.getElementById('dialogContent').innerHTML = content || `<p>${escapeHtml(b.description || '')}</p>`;
+          dialog.showModal();
+        });
+        body.appendChild(open);
+        card.appendChild(body);
         grid.appendChild(card);
       });
     }
+    loadBlogs().catch(showBlogError);
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
 
     // Hamburger menu
     const toggle = document.querySelector('.nav-toggle');

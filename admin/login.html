@@ -60,59 +60,54 @@
     }
 
     .form-group {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       text-align: left;
     }
 
     .form-group label {
       display: block;
+      margin-bottom: 6px;
+      color: var(--navy);
       font-size: 0.88rem;
       font-weight: 600;
-      color: var(--navy);
-      margin-bottom: 6px;
     }
 
     .form-group input {
       width: 100%;
-      padding: 12px 16px;
+      padding: 12px 14px;
       border: 2px solid #e0e4f0;
       border-radius: 8px;
-      font-size: 0.95rem;
       color: var(--dark-text);
-      outline: none;
-      transition: border-color 0.3s;
+      font: inherit;
     }
 
-    .form-group input:focus {
-      border-color: var(--navy);
-    }
+    .form-group input:focus { outline: 2px solid rgba(27,42,107,.18); border-color: var(--navy); }
 
     .error-msg {
-      background: #fff0f0;
-      color: #c0392b;
+      display: none;
+      margin: 0 0 16px;
+      padding: 10px 14px;
       border: 1px solid #f5c6cb;
       border-radius: 8px;
-      padding: 10px 14px;
+      background: #fff0f0;
+      color: #9b2c2c;
       font-size: 0.88rem;
-      margin-bottom: 16px;
-      display: none;
+      text-align: left;
     }
 
     .btn-login {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
+      border: 0;
+      border-radius: 8px;
       background: linear-gradient(135deg, var(--navy), var(--navy-light));
       color: var(--white);
-      border: none;
-      border-radius: 8px;
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.3s;
-      letter-spacing: 0.5px;
     }
 
-    .btn-login:hover { opacity: 0.9; }
+    .btn-login:disabled { cursor: wait; opacity: .7; }
 
     .gold-line {
       width: 60px;
@@ -141,46 +136,90 @@
     <div class="gold-line"></div>
     <p>Sign in to manage projects and blogs</p>
 
-    <div class="error-msg" id="errorMsg">Invalid username or password.</div>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="email">Admin email</label>
+        <input type="email" id="email" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" required>
+      </div>
+      <p class="error-msg" id="loginError" role="alert"></p>
+      <button class="btn-login" id="loginButton" type="submit">Sign in</button>
+    </form>
 
-    <div class="form-group">
-      <label for="username">Username</label>
-      <input type="text" id="username" placeholder="Enter username" />
-    </div>
-
-    <div class="form-group">
-      <label for="password">Password</label>
-      <input type="password" id="password" placeholder="Enter password" />
-    </div>
-
-    <button class="btn-login" onclick="handleLogin()">Login</button>
-
-    <a href="../index.html" class="back-link">← Back to Website</a>
+    <a href="/" class="back-link">← Back to Website</a>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../supabase-client.js"></script>
   <script>
-    function handleLogin() {
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value.trim();
-      const errorMsg = document.getElementById('errorMsg');
+    const client = window.drishtiSupabase;
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const loginButton = document.getElementById('loginButton');
 
-      if (username === 'Dristhi' && password === 'Dristhi@!123') {
-        sessionStorage.setItem('drishti_admin', 'true');
-        window.location.href = 'dashboard.html';
-      } else {
-        errorMsg.style.display = 'block';
-      }
+    function showLoginError(message) {
+      loginError.textContent = message;
+      loginError.style.display = 'block';
     }
 
-    // Allow Enter key to login
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleLogin();
+    async function isSiteAdmin() {
+      const { data, error } = await client.rpc('is_site_admin');
+      if (error) throw error;
+      return data === true;
+    }
+
+    loginForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      loginError.style.display = 'none';
+      loginButton.disabled = true;
+      let signedIn = false;
+      try {
+        const { data, error } = await client.auth.signInWithPassword({
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value
+        });
+        if (error || !data.user) {
+          showLoginError('Sign-in failed. Check your email and password.');
+          return;
+        }
+        signedIn = true;
+        if (!await isSiteAdmin()) {
+          await client.auth.signOut();
+          signedIn = false;
+          showLoginError('This account is not authorized to manage site content.');
+          return;
+        }
+        window.location.replace('dashboard.html');
+      } catch (error) {
+        console.error('Admin sign-in failed:', error);
+        if (signedIn) {
+          try {
+            const { error: signOutError } = await client.auth.signOut();
+            if (signOutError) console.error('Could not clear the failed admin session:', signOutError);
+          } catch (signOutError) {
+            console.error('Could not clear the failed admin session:', signOutError);
+          }
+        }
+        showLoginError('Secure sign-in is unavailable. Check the Supabase setup and try again.');
+      } finally {
+        loginButton.disabled = false;
+      }
     });
 
-    // Redirect if already logged in
-    if (sessionStorage.getItem('drishti_admin') === 'true') {
-      window.location.href = 'dashboard.html';
-    }
+    (async function redirectAuthorizedAdmin() {
+      try {
+        const { data, error } = await client.auth.getUser();
+        if (!error && data.user && await isSiteAdmin()) {
+          window.location.replace('dashboard.html');
+        }
+      } catch (error) {
+        console.error('Could not verify the current admin session:', error);
+      }
+    })();
   </script>
 
 </body>
